@@ -3,9 +3,9 @@ import toast from 'react-hot-toast';
 import { Spinner } from "../components/svg/SVG"
 import TableData from "../components/table/TableData";
 import { fetchUrls, createUrls } from "../services/urlService";
+import { fetchFolders } from "../services/folderService";
 import { RiSendPlaneFill } from "react-icons/ri";
-import { FaLink } from "react-icons/fa";
-import { MdClose } from "react-icons/md";
+import { MdClose, MdFolderOpen } from "react-icons/md";
 import { GoLink } from "react-icons/go";
 import {TableSkeleton} from "../layouts/Skeleton"
 
@@ -15,45 +15,48 @@ function Shorten() {
     const [fetchLoading, setFetchLoading] = useState(true);
     const [loading, setLoading] = useState(false);
     const [urls, setUrls] = useState([]);
+    const [folders, setFolders] = useState([]);
+    const [folderId, setFolderId] = useState("all");
+    const [loadError, setLoadError] = useState(false);
+    const [revision, setRevision] = useState(0);
+    const activeFolder = folders.find(folder => folder._id === folderId);
     const textareaRef = useRef(null);
     const [sortBy, setSortBy] = useState({
         slug: "createdAt_desc",
         field: "Date (newest)"
     });
 
-    const getUrls = async (sortBy) => {
-       
-        const data = await fetchUrls(sortBy);
-        const updatedData = data.map(url => ({
-            ...url,
-            status: url.status || 'active'
-        }))
-        if (data) {
-            setUrls(updatedData);
-        }
-        setFetchLoading(false)
-    };
-
     useEffect(() => {
-        getUrls(sortBy);
-    }, [sortBy]);
+        let cancelled = false;
+        Promise.all([fetchUrls(sortBy), fetchFolders()])
+            .then(([data, folderList]) => {
+                if (cancelled) return;
+                setUrls(data.map(url => ({ ...url, status: url.status || 'active' })));
+                setFolders(folderList);
+                setFolderId(id => id === "unfiled" || folderList.some(folder => folder._id === id) ? id : "all");
+                setLoadError(false);
+            })
+            .catch(() => {
+                if (!cancelled) setLoadError(true);
+            })
+            .finally(() => {
+                if (!cancelled) setFetchLoading(false);
+            });
+        return () => { cancelled = true; };
+    }, [sortBy, revision]);
 
     const createUrl = async (e) => {
         e.preventDefault();
         setLoading(true);
         try {
-            await createUrls(originalUrl);
-            setTimeout(async () => {
-                toast.success("URL added!", { position: 'bottom-right' });
-                await getUrls(sortBy);
-                setOriginalUrl("");
-                setLoading(false);
-            }, 1000)
+            await createUrls(originalUrl, activeFolder?._id);
+            toast.success("URL added!", { position: 'bottom-right' });
+            setOriginalUrl("");
+            setRevision(value => value + 1);
         } catch (err) {
-            setTimeout(() => {
-                toast.error(err?.error, { position: 'top-center' });
-                setLoading(false);
-            }, 1500);
+            toast.error(err?.error, { position: 'top-center' });
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -80,7 +83,7 @@ function Shorten() {
                             rows={1}
                         />
                         {originalUrl && <MdClose onClick={() => setOriginalUrl("")} className="absolute cursor-pointer bottom-[20px] right-[68px] text-xl text-red-400 hover:text-red-500 transition duration-300" />}
-                        <button type="submit" className={`${loading ? 'bg-sky-500 dark:bg-blue-600' : 'bg-sky-400 dark:bg-blue-600'} text-white cursor-pointer transition duration-300 hover:bg-sky-500 dark:hover:bg-blue-700 absolute right-2 bottom-2 w-[50px] h-[50px] px-4 rounded-lg flex items-center justify-center`}>
+                        <button type="submit" aria-label="Shorten URL" disabled={loading} className={`${loading ? 'bg-sky-500 dark:bg-blue-600' : 'bg-sky-400 dark:bg-blue-600'} text-white cursor-pointer transition duration-300 hover:bg-sky-500 dark:hover:bg-blue-700 absolute right-2 bottom-2 w-[50px] h-[50px] px-4 rounded-lg flex items-center justify-center`}>
                             {loading ? (
                                 <div className='flex items-center gap-2'>
                                     <div role="status">
@@ -93,22 +96,31 @@ function Shorten() {
                                 </p>
                             )}
                         </button>
+                        {activeFolder && (
+                            <p className="absolute top-full mt-2 flex max-w-full items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400">
+                                <MdFolderOpen className="shrink-0 text-sky-600 dark:text-blue-400" />
+                                <span className="truncate" title={activeFolder.name}>Saving to {activeFolder.name}</span>
+                            </p>
+                        )}
                     </form>
                 </div>
             </div>
-            {fetchLoading ? <TableSkeleton /> :
-                urls.length === 0 ? (<div className="min-h-[420px] rounded-md flex flex-col justify-center items-center mt-20">
-                    <div>
-                        <div className="p-5 rounded-md bg-sky-400/20">
-                            <FaLink className="h-8 w-8 text-sky-400" />
-                        </div>
-                    </div>
-                    <h1 className="text-3xl font-bold mt-4">No URLs Yet</h1>
-                    <h3 className="mt-2 text-gray-400 text-center px-8 sm:px-0">Start shortening your first URL and watch your links come to life.</h3>
-                </div>) :
+            {fetchLoading ? <TableSkeleton /> : loadError ? (
+                <div role="alert" className="mt-20 text-center">
+                    Could not load your URLs and folders.{" "}
+                    <button className="cursor-pointer text-sky-600 dark:text-blue-400" onClick={() => {
+                        setFetchLoading(true);
+                        setRevision(value => value + 1);
+                    }}>Retry</button>
+                </div>
+            ) :
                     <TableData
                         urls={urls}
                         setUrls={setUrls}
+                        folders={folders}
+                        setFolders={setFolders}
+                        folderId={folderId}
+                        setFolderId={setFolderId}
                         fetchLoading={fetchLoading}
                         sortBy={sortBy}
                         setSortBy={setSortBy}

@@ -5,11 +5,13 @@ import { IoIosLink } from "react-icons/io";
 import { LiaEditSolid } from "react-icons/lia";
 import { TbExternalLink } from "react-icons/tb";
 import { IoPricetagSharp } from "react-icons/io5";
+import { MdFolderOpen } from "react-icons/md";
 import { Tooltip as ReactTooltip } from 'react-tooltip'
 import { handleCopy } from '../../utils/clipboard';
 
 function CardView({
     urls,
+    onSelectFolder,
     selectedUrlId,
     handleCheckboxChange,
     setIsUrlViewOpen,
@@ -160,6 +162,13 @@ function CardView({
 
                                 </div>
 
+                                {item.folderName && (
+                                    <button onClick={() => onSelectFolder(item.folder)} title={item.folderName}
+                                        className="mt-3 flex max-w-full cursor-pointer items-center gap-1 text-xs text-sky-700 hover:underline dark:text-blue-400">
+                                        <MdFolderOpen className="shrink-0" />
+                                        <span className="truncate">{item.folderName}</span>
+                                    </button>
+                                )}
                                 {item.tags?.length > 0 && (
                                     <div className="flex flex-col flex-wrap gap-1.5 mt-4">
                                         <div>

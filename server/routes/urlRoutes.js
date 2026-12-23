@@ -4,6 +4,7 @@ import QRCode from 'qrcode'
 import { nanoid } from 'nanoid';
 import mongoose from "mongoose";
 import { auth } from "../middlewares/auth.js";
+import { validateFolder } from "../middlewares/folder.js";
 
 const fetchUrls = async (req, res) => {
     const userId = req.user.id;
@@ -152,7 +153,7 @@ const fetchUrlStats = async (req, res) => {
 }
 
 const createUrl = async (req, res) => {
-    const { originalUrl } = req.body;
+    const { originalUrl, folderId } = req.body;
     const shortId = nanoid(6);
     const userId = req.user.id;
     const trimmedUrl = originalUrl?.trim();
@@ -193,6 +194,7 @@ const createUrl = async (req, res) => {
             qr: { url: qrUrl, code: qrCodeDataUrl },
             shortId,
             createdAt,
+            folder: folderId,
             user: userId
         });
         await url.save();
@@ -200,6 +202,7 @@ const createUrl = async (req, res) => {
         res.json({
             shortId,
             shortUrl,
+            folder: url.folder,
             trimmedUrl,
             createdAt,
             qr: { url: qrUrl, code: qrCodeDataUrl },
@@ -331,7 +334,7 @@ const deleteMultipleUrls = async (req, res) => {
 }
 
 export const urlRoutes = (app) => {
-    app.post("/api/shorten/create-url", auth, createUrl);
+    app.post("/api/shorten/create-url", auth, validateFolder, createUrl);
     app.get("/api/shorten/urls", auth, fetchUrls);
     app.get("/api/statistics/:urlId", auth, fetchUrlStats);
     app.patch("/api/shorten/:shortId", auth, customizeUrl);
