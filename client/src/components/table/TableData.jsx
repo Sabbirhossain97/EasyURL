@@ -4,24 +4,25 @@ import { handleCopy } from '../../utils/clipboard';
 import { FaCopy } from "react-icons/fa6";
 import { BiShow } from "react-icons/bi";
 import { IoMdStats } from "react-icons/io";
-import { LiaEditSolid } from "react-icons/lia";
+import { FaLink } from "react-icons/fa";
 import { Tooltip as ReactTooltip } from 'react-tooltip'
 import { useNavigate } from 'react-router-dom';
 import DeleteConfirmModal from '../modals/DeleteConfirmModal';
 import ViewUrlModal from "../modals/ViewUrlModal"
 import CustomUrlModal from '../modals/CustomUrlModal';
 import SortFilter from '../filters/SortFilter';
+import FolderControls from '../filters/FolderControls';
 import { TbExternalLink } from "react-icons/tb";
 import { IoPricetagSharp } from "react-icons/io5";
 import { CiSearch } from "react-icons/ci";
-import { MdDelete, MdTableRows, MdGridView } from "react-icons/md";
+import { MdFolderOpen, MdTableRows, MdGridView } from "react-icons/md";
 import CardView from '../card/CardView';
 import { IoIosSearch } from "react-icons/io";
 import { GrFormNext, GrFormPrevious } from "react-icons/gr";
 import { TableLoader } from '../svg/SVG';
 import { CiEdit } from "react-icons/ci";
 
-function TableData({ urls, setUrls, fetchLoading, sortBy, setSortBy }) {
+function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setFolderId, fetchLoading, sortBy, setSortBy }) {
 
     const navigate = useNavigate();
     const [isCustomUrlModalOpen, setIsCustomUrlModalOpen] = useState(false);
@@ -39,6 +40,25 @@ function TableData({ urls, setUrls, fetchLoading, sortBy, setSortBy }) {
         status: "",
         tags: []
     });
+
+    const library = useMemo(() => {
+        const names = new Map(folders.map(folder => [folder._id, folder.name]));
+        return allUrls.map(url => ({
+            ...url,
+            folder: names.has(url.folder) ? url.folder : null,
+            folderName: names.get(url.folder)
+        }));
+    }, [allUrls, folders]);
+
+    const urls = useMemo(() => folderId === "all" ? library :
+        library.filter(url => (url.folder || "unfiled") === folderId), [library, folderId]);
+
+    function selectFolder(id) {
+        setFolderId(id);
+        setSelectedUrlId([]);
+        setSearchQuery("");
+        setCurrentPage(1);
+    }
 
     const filteredUrls = useMemo(() => {
 
@@ -111,6 +131,7 @@ function TableData({ urls, setUrls, fetchLoading, sortBy, setSortBy }) {
 
     useEffect(() => {
         setCurrentPage(1);
+        setSelectedUrlId([]);
     }, [searchQuery]);
 
     useEffect(() => {
@@ -151,7 +172,29 @@ function TableData({ urls, setUrls, fetchLoading, sortBy, setSortBy }) {
                     setSelectedUrlId={setSelectedUrlId}
                 />
 
-                {urls?.length > 0 && (
+                <FolderControls
+                    folders={folders}
+                    setFolders={setFolders}
+                    folderId={folderId}
+                    onSelect={selectFolder}
+                    urls={library}
+                    setUrls={setUrls}
+                    selectedIds={selectedUrlId}
+                    onClear={() => setSelectedUrlId([])}
+                    onDeleteUrls={() => setIsDeleteModalOpen(true)}
+                />
+                {!urls.length ? (
+                    <div className="min-h-[320px] flex flex-col justify-center items-center text-center">
+                        <div className="p-5 rounded-md bg-sky-400/20 text-sky-400">
+                            {folderId === "all" ? <FaLink className="size-8" /> : <MdFolderOpen className="size-8" />}
+                        </div>
+                        <h2 className="text-3xl font-bold mt-4">{folderId === "all" ? "No URLs Yet" : "No URLs here yet"}</h2>
+                        <p className="mt-2 text-gray-500 dark:text-gray-400 px-4">
+                            {folderId === "all" ? "Start shortening your first URL and watch your links come to life." :
+                                "Shorten a URL above or select links in All URLs and choose Move."}
+                        </p>
+                    </div>
+                ) : (
                     <div className='flex flex-col'>
                         {/* DESKTOP / TABLET TOOLBAR */}
                         <div className="mx-auto w-full lg:w-5/6 pb-2">
@@ -224,16 +267,6 @@ function TableData({ urls, setUrls, fetchLoading, sortBy, setSortBy }) {
 
                                     {/* RIGHT */}
                                     <div className="flex shrink-0 items-center gap-3">
-                                        {selectedUrlId.length > 0 && (
-                                            <button
-                                                onClick={() => setIsDeleteModalOpen(true)}
-                                                className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-red-500 px-3 py-1.5 text-sm font-medium text-white transition duration-300 hover:bg-red-400"
-                                            >
-                                                <MdDelete className="text-lg" />
-                                                Delete ({selectedUrlId.length})
-                                            </button>
-                                        )}
-
                                         <SortFilter
                                             sortBy={sortBy}
                                             setSortBy={setSortBy}
@@ -313,17 +346,6 @@ function TableData({ urls, setUrls, fetchLoading, sortBy, setSortBy }) {
                                     />
                                 </div>
                             
-                            </div>
-                            <div className='mt-2 hidden lg:flex justify-end'>
-                                {selectedUrlId.length > 0 && (
-                                    <button
-                                        onClick={() => setIsDeleteModalOpen(true)}
-                                        className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-red-500 px-3 py-1.5 text-sm font-medium text-white transition duration-300 hover:bg-red-400"
-                                    >
-                                        <MdDelete className="text-lg" />
-                                        Delete ({selectedUrlId.length})
-                                    </button>
-                                )}
                             </div>
                         </div>
 
@@ -405,17 +427,6 @@ function TableData({ urls, setUrls, fetchLoading, sortBy, setSortBy }) {
                                 </div>
                             </div>
 
-                            {/* MOBILE DELETE */}
-                            {selectedUrlId.length > 0 && (
-                                <button
-                                    onClick={() => setIsDeleteModalOpen(true)}
-                                    className="mt-3 px-3 py-1.5 transition duration-300 bg-red-500 hover:bg-red-400 text-white text-sm font-medium flex cursor-pointer items-center gap-1 rounded-lg"
-                                >
-                                    <MdDelete className="text-lg" />
-
-                                    Delete ({selectedUrlId.length})
-                                </button>
-                            )}
                         </div>
 
                         {viewMode === 'table' ? (
@@ -548,6 +559,13 @@ function TableData({ urls, setUrls, fetchLoading, sortBy, setSortBy }) {
                                                             </a>
                                                         </div>
 
+                                                        {item.folderName && (
+                                                            <button onClick={() => selectFolder(item.folder)} title={item.folderName}
+                                                                className="mt-1 flex max-w-52 cursor-pointer items-center gap-1 text-xs text-sky-700 hover:underline dark:text-blue-400">
+                                                                <MdFolderOpen className="shrink-0" />
+                                                                <span className="truncate">{item.folderName}</span>
+                                                            </button>
+                                                        )}
                                                         {/* MOBILE SUBTEXT */}
                                                         <div className="md:hidden mt-2 text-[11px] text-gray-500 dark:text-gray-400">
 
@@ -832,6 +850,7 @@ function TableData({ urls, setUrls, fetchLoading, sortBy, setSortBy }) {
                             <>
                                 <CardView
                                     urls={paginatedUrls}
+                                    onSelectFolder={selectFolder}
                                     selectedUrlId={selectedUrlId}
                                     handleCheckboxChange={handleCheckboxChange}
                                     setIsUrlViewOpen={setIsUrlViewOpen}
@@ -841,7 +860,7 @@ function TableData({ urls, setUrls, fetchLoading, sortBy, setSortBy }) {
                                     customUrl={customUrl}
                                     navigate={navigate}
                                 />
-                                {viewMode === "card" && (
+                                {filteredUrls.length > 0 && (
                                     <div className="w-full lg:w-5/6 mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 mt-5">
 
                                         <p className="text-sm text-gray-500 dark:text-gray-400">

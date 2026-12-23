@@ -1,5 +1,6 @@
 import { auth } from "../middlewares/auth.js";
 import Url from "../models/Url.js";
+import Folder from "../models/Folder.js";
 import User from "../models/User.js";
 import Stat from "../models/Statistics.js";
 import mongoose from "mongoose";
@@ -16,6 +17,7 @@ const deleteAccount = async (req, res) => {
         const urlIds = userUrls.map(url => url._id);
         await Url.deleteMany({ _id: { $in: urlIds } })
         await Stat.deleteMany({ urlId: urlIds })
+        await Folder.deleteMany({ user: userId });
         await User.findByIdAndDelete(userId);
         return res.status(200).json({ message: 'Account delete successful' })
     } catch (err) {

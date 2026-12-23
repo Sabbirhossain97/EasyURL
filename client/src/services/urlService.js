@@ -18,9 +18,9 @@ export const fetchUrlStats = async (urlId) => {
     }
 }
 
-export const createUrls = async (originalUrl) => {
+export const createUrls = async (originalUrl, folderId) => {
     try {
-        const response = await axiosInstance.post('/shorten/create-url', { originalUrl });
+        const response = await axiosInstance.post('/shorten/create-url', { originalUrl, folderId });
         return response.data;
     } catch (error) {
         throw error?.response?.data || { error: 'Something went wrong creating urls.' };

@@ -38,6 +38,11 @@ const urlSchema = new mongoose.Schema({
         type: [String],
         default: []
     },
+    folder: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Folder',
+        default: null
+    },
     createdAt: {
         type: Date,
         default: Date.now
