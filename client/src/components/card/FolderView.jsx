@@ -65,7 +65,7 @@ function FolderView({ folders, active, counts, onSelect, onAction }) {
     const visible = expanded || search ? matches : matches.slice(0, 6);
     const newFolder = (
         <button aria-label="New folder" title="New folder" onClick={() => onAction("create")}
-            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-sky-600 transition hover:border-sky-400 focus-visible:outline-sky-500 dark:border-zinc-800 dark:bg-[#181E29] dark:text-blue-400 dark:hover:border-blue-500">
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm font-medium text-sky-400 transition hover:border-sky-400 focus-visible:outline-sky-500 dark:border-zinc-800 dark:bg-[#181E29] dark:text-blue-600 dark:hover:border-blue-500">
             <MdOutlineCreateNewFolder className="text-lg" />
             <span className={active ? "hidden sm:inline" : ""}>New folder</span>
         </button>

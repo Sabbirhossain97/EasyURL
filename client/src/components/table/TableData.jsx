@@ -561,7 +561,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
 
                                                         {item.folderName && (
                                                             <button onClick={() => selectFolder(item.folder)} title={item.folderName}
-                                                                className="mt-1 flex max-w-52 cursor-pointer items-center gap-1 text-xs text-sky-700 hover:underline dark:text-blue-400">
+                                                                className="mt-1 flex max-w-52 cursor-pointer items-center gap-1 text-xs text-sky-400 hover:underline dark:text-blue-500">
                                                                 <MdFolderOpen className="shrink-0" />
                                                                 <span className="truncate">{item.folderName}</span>
                                                             </button>

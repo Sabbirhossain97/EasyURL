@@ -86,7 +86,7 @@ function FolderControls({ folders, setFolders, folderId, onSelect, urls, setUrls
                     {filters.map(filter => (
                         <button key={filter._id} aria-pressed={folderId === filter._id} onClick={() => onSelect(filter._id)}
                             className={`flex cursor-pointer items-center gap-2 border-b-2 py-2 text-sm font-medium transition ${folderId === filter._id
-                                ? "border-sky-500 text-sky-700 dark:border-blue-500 dark:text-blue-400"
+                                ? "border-sky-500 text-sky-400 dark:border-blue-500 dark:text-blue-400"
                                 : "border-transparent text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white"}`}>
                             {filter.name} <span className="text-xs">{filter.count}</span>
                         </button>

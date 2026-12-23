@@ -379,31 +379,33 @@ function Settings({ setUser }) {
         { name: 'Account', element: <AccountSettings setUser={setUser} /> }]
 
     return (
-        <div className='py-10 md:py-20 max-w-7xl mx-auto px-3 md:px-4 xl:px-2'>
-            <div className="py-10">
-                <Link to="/shorten" className="inline-flex items-center gap-2 text-sky-400 hover:text-sky-500 dark:text-blue-500 dark:hover:text-blue-600 transition duration-300">
-                    <FaArrowLeftLong />Back to previous page
-                </Link>
-            </div>
-            <div className="w-full flex flex-col gap-5 lg:flex-row text-[#161931]">
-                <aside className="py-4 w-full lg:w-1/4">
-                    <div className="sticky flex flex-col gap-2 text-sm lg:border-r border-zinc-300 dark:border-gray-700 top-12">
-                        <h2 className="mb-4 text-2xl text-center lg:text-left dark:text-white font-semibold">Settings</h2>
-                        <TabGroup onChange={setSelectedTab} className="bg-white dark:bg-white/5 lg:pr-4 lg:bg-transparent dark:lg:bg-transparent rounded-md">
-                            <TabList className='flex flex-row lg:flex-col gap-2 p-2 lg:p-0'>
-                                {tabs.map(({ name }, idx) => (
-                                    <Tab
-                                        key={name}
-                                        className={`${selectedTab === idx ? "bg-gray-200/70 dark:bg-white/10" : ""} focus:outline-none flex justify-center whitespace-nowrap lg:justify-start cursor-pointer transition duration-300 items-center w-full dark:text-white px-3 py-2.5 font-semibold hover:bg-gray-200 dark:hover:bg-white/10 rounded-md`}
-                                    >
-                                        {name}
-                                    </Tab>
-                                ))}
-                            </TabList>
-                        </TabGroup>
-                    </div>
-                </aside>
-                {tabs[selectedTab].element}
+        <div className='py-10 md:py-20 max-w-[1736px] mx-auto px-3 md:px-4 xl:px-2'>
+            <div className="lg:w-5/6 mx-auto">
+                <div className="py-10">
+                    <Link to="/shorten" className="inline-flex items-center gap-2 text-sky-400 hover:text-sky-500 dark:text-blue-500 dark:hover:text-blue-600 transition duration-300">
+                        <FaArrowLeftLong />Back to previous page
+                    </Link>
+                </div>
+                <div className="w-full flex flex-col gap-5 lg:flex-row text-[#161931]">
+                    <aside className="py-4 w-full lg:w-1/4">
+                        <div className="sticky flex flex-col gap-2 text-sm lg:border-r border-zinc-300 dark:border-gray-700 top-12">
+                            <h2 className="mb-4 text-2xl text-center lg:text-left dark:text-white font-semibold">Settings</h2>
+                            <TabGroup onChange={setSelectedTab} className="bg-white dark:bg-white/5 lg:pr-4 lg:bg-transparent dark:lg:bg-transparent rounded-md">
+                                <TabList className='flex flex-row lg:flex-col gap-2 p-2 lg:p-0'>
+                                    {tabs.map(({ name }, idx) => (
+                                        <Tab
+                                            key={name}
+                                            className={`${selectedTab === idx ? "bg-gray-200/70 dark:bg-white/10" : ""} focus:outline-none flex justify-center whitespace-nowrap lg:justify-start cursor-pointer transition duration-300 items-center w-full dark:text-white px-3 py-2.5 font-semibold hover:bg-gray-200 dark:hover:bg-white/10 rounded-md`}
+                                        >
+                                            {name}
+                                        </Tab>
+                                    ))}
+                                </TabList>
+                            </TabGroup>
+                        </div>
+                    </aside>
+                    {tabs[selectedTab].element}
+                </div>
             </div>
         </div>
     );
