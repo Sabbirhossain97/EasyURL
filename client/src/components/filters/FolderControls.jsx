@@ -9,6 +9,7 @@ const control = "cursor-pointer transition duration-300 rounded-lg text-sm borde
 const accent = "text-sky-600 dark:text-blue-400";
 
 function FolderControls({ folders, setFolders, folderId, onSelect, urls, setUrls, selectedIds, onClear, onDeleteUrls }) {
+    const [isOpen, setIsOpen] = useState(false);
     const [action, setAction] = useState("");
     const [actionFolder, setActionFolder] = useState(null);
     const [name, setName] = useState("");
@@ -30,6 +31,7 @@ function FolderControls({ folders, setFolders, folderId, onSelect, urls, setUrls
     const titles = { create: "New folder", rename: "Rename folder", delete: "Delete folder", move: "Move to folder" };
 
     function open(nextAction, folder = null) {
+        setIsOpen(true);
         setAction(nextAction);
         setActionFolder(folder);
         setError("");
@@ -70,7 +72,7 @@ function FolderControls({ folders, setFolders, folderId, onSelect, urls, setUrls
                 if (action === "create") onSelect(target);
                 toast.success(action === "create" ? "Folder created!" : "Folder renamed!");
             }
-            setAction("");
+            setIsOpen(false);
         } catch (err) {
             setError(err.response?.data?.error || "Could not save changes. Please try again.");
         } finally {
@@ -103,10 +105,15 @@ function FolderControls({ folders, setFolders, folderId, onSelect, urls, setUrls
                     </button>
                 </div>
             )}
-            <Dialog open={!!action} onClose={() => !saving && setAction("")} className="relative z-20">
+            <Dialog open={isOpen} onClose={() => !saving && setIsOpen(false)} transition className="relative z-20">
                 <DialogBackdrop className="fixed inset-0 backdrop-blur-sm" />
                 <div className="fixed inset-0 flex justify-center overflow-y-auto p-4">
-                    <DialogPanel as="form" onSubmit={submit} className="my-auto w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-xl dark:bg-[#181E29]">
+                    <DialogPanel
+                        as="form"
+                        onSubmit={submit}
+                        transition
+                        className="my-auto w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-xl dark:bg-[#181E29] duration-300 ease-out data-closed:transform-[scale(95%)] data-closed:opacity-0 motion-reduce:transition-none"
+                    >
                         <DialogTitle className="flex items-center gap-2 text-base font-medium">
                             <MdFolderOpen className={`text-xl ${accent}`} /> {titles[action]}
                         </DialogTitle>
@@ -133,7 +140,7 @@ function FolderControls({ folders, setFolders, folderId, onSelect, urls, setUrls
                         )}
                         {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
                         <div className="flex justify-end gap-2">
-                            <button type="button" disabled={saving} onClick={() => setAction("")} className={control}>Cancel</button>
+                            <button type="button" disabled={saving} onClick={() => setIsOpen(false)} className={control}>Cancel</button>
                             <button type="submit" disabled={saving || (needsName && !name.trim()) || (action === "move" && !destination)}
                                 className={`cursor-pointer rounded-lg px-4 text-sm font-medium text-white transition duration-300 disabled:cursor-not-allowed disabled:opacity-50 ${action === "delete" ? "bg-red-500 hover:bg-red-600" : "bg-sky-400 hover:bg-sky-500 dark:bg-blue-500 dark:hover:bg-blue-600"}`}>
                                 {saving ? "Saving..." : { create: "Create", rename: "Rename", delete: "Delete", move: "Move" }[action]}

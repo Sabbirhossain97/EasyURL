@@ -332,7 +332,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                 </div>
 
                                 {/* RIGHT */}
-                                <div className="flex items-center gap-4">
+                                <div className="flex items-center gap-2">
 
                                     <div className="relative w-[240px] xl:w-[320px]">
                                         <input
@@ -450,7 +450,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                         </div>
 
                         {viewMode === 'table' ? (
-                            <div className="relative w-full mx-auto lg:w-5/6 max-h-[420px] overflow-auto mt-0 rounded-xl bg-white dark:bg-[#101522]">
+                            <div className="url-table-scroll relative w-full mx-auto lg:w-5/6 max-h-[420px] overflow-auto mt-0 rounded-xl bg-white dark:bg-[#101522]">
                                 {fetchLoading && <div className="absolute inset-0 z-2 flex items-center justify-center rounded-xl bg-white/50 dark:bg-[#101522]/50 backdrop-blur-[2px]">
                                     <div className="flex items-center justify-center rounded-lg px-4 py-3 ">
                                         <TableLoader />
