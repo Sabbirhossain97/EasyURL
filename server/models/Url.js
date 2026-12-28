@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { effectiveStatus } from "../utils/linkSchedule.js";
 
 const urlSchema = new mongoose.Schema({
     longUrl: {
@@ -27,6 +28,8 @@ const urlSchema = new mongoose.Schema({
         enum: ['active', 'inactive'],
         default: 'active'
     },
+    startsAt: { type: Date, default: null },
+    expiresAt: { type: Date, default: null },
     shortId: {
         type: String,
         required: true,
@@ -61,6 +64,14 @@ const urlSchema = new mongoose.Schema({
         required: true
     }
 })
+
+urlSchema.set("toJSON", {
+    transform(doc, result) {
+        result.manualStatus = doc.status;
+        result.status = effectiveStatus(doc);
+        return result;
+    }
+});
 
 urlSchema.index({ user: 1, shortId: 1 }, { unique: true })
 urlSchema.index({ shortId: 1 });

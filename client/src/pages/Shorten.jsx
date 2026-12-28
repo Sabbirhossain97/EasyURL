@@ -54,7 +54,7 @@ function Shorten() {
             setOriginalUrl("");
             setRevision(value => value + 1);
         } catch (err) {
-            toast.error(err?.error, { position: 'top-center' });
+            toast.error(err.error || err.message, { position: 'top-center' });
         } finally {
             setLoading(false);
         }
@@ -96,12 +96,6 @@ function Shorten() {
                                 </p>
                             )}
                         </button>
-                        {activeFolder && (
-                            <p className="absolute top-full mt-2 flex max-w-full items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400">
-                                <MdFolderOpen className="shrink-0 text-sky-600 dark:text-blue-400" />
-                                <span className="truncate" title={activeFolder.name}>Saving to {activeFolder.name}</span>
-                            </p>
-                        )}
                     </form>
                 </div>
             </div>

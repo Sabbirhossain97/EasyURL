@@ -38,9 +38,9 @@ export const deleteUrls = async (urls) => {
     }
 };
 
-export const customizeUrl = async (customUrl) => {
+export const customizeUrl = async (shortId, changes, sort) => {
     try {
-        const response = await axiosInstance.patch(`/shorten/${customUrl.id}`, { customName: customUrl.name, activeStatus: customUrl.status, tags: customUrl.tags });
+        const response = await axiosInstance.patch(`/shorten/${shortId}`, changes, { params: { sort } });
         return response.data;
     } catch (error) {
         throw error?.response?.data || { error: 'Something went wrong customizing urls.' };

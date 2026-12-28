@@ -5,10 +5,9 @@ import { nanoid } from 'nanoid';
 import mongoose from "mongoose";
 import { auth } from "../middlewares/auth.js";
 import { validateFolder } from "../middlewares/folder.js";
+import { applySchedule, effectiveStatus } from "../utils/linkSchedule.js";
 
-const fetchUrls = async (req, res) => {
-    const userId = req.user.id;
-    const { sort } = req.query;
+const listUrls = async (userId, sort) => {
     let sortOption = {};
     switch (sort) {
         case 'createdAt_asc':
@@ -36,17 +35,24 @@ const fetchUrls = async (req, res) => {
             sortOption['qr.scans'] = -1
             break;
         case 'active':
-            sortOption['status'] = 1
-            break;
         case 'inactive':
-            sortOption['status'] = -1
+            // Manual status alone cannot order scheduled and expired links.
+            sortOption.createdAt = -1;
             break;
         default:
             sortOption.createdAt = -1;
     }
+    const urls = await Url.find({ user: userId }).sort(sortOption);
+    if (sort === "active" || sort === "inactive") {
+        const now = Date.now();
+        urls.sort((a, b) => Number(effectiveStatus(b, now) === sort) - Number(effectiveStatus(a, now) === sort));
+    }
+    return urls;
+};
+
+const fetchUrls = async (req, res) => {
     try {
-        const urls = await Url.find({ user: userId }).sort(sortOption)
-        res.json(urls);
+        res.json(await listUrls(req.user.id, req.query.sort));
     } catch (err) {
         console.error('Error fetching URLs:', err.message);
         res.status(500).json({ error: 'Failed to fetch URLs' });
@@ -154,6 +160,9 @@ const fetchUrlStats = async (req, res) => {
 
 const createUrl = async (req, res) => {
     const { originalUrl, folderId } = req.body;
+    if (req.body.startsAt != null || req.body.expiresAt != null) {
+        return res.status(400).json({ error: "Set scheduling and expiration in Customize after creating the link." });
+    }
     const shortId = nanoid(6);
     const userId = req.user.id;
     const trimmedUrl = originalUrl?.trim();
@@ -180,12 +189,6 @@ const createUrl = async (req, res) => {
 
     const shortUrl = `${process.env.BASE_URL}/${shortId}`;
     const qrUrl = `${process.env.BASE_URL}/${shortId}?source=qr`;
-    const createdAt = new Date().toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-    })
-
     try {
         const qrCodeDataUrl = await QRCode.toDataURL(qrUrl);
         const url = new Url({
@@ -193,18 +196,18 @@ const createUrl = async (req, res) => {
             shortUrl,
             qr: { url: qrUrl, code: qrCodeDataUrl },
             shortId,
-            createdAt,
             folder: folderId,
             user: userId
         });
         await url.save();
 
         res.json({
+            status: url.status,
             shortId,
             shortUrl,
             folder: url.folder,
             trimmedUrl,
-            createdAt,
+            createdAt: url.createdAt,
             qr: { url: qrUrl, code: qrCodeDataUrl },
         });
     } catch (err) {
@@ -215,7 +218,7 @@ const createUrl = async (req, res) => {
 
 const customizeUrl = async (req, res) => {
     const { shortId } = req.params;
-    const { customName, activeStatus, tags } = req.body;
+    const { customName, activeStatus, tags, folderId } = req.body;
     const userId = mongoose.Types.ObjectId.createFromHexString(req.user.id);
 
     try {
@@ -245,6 +248,9 @@ const customizeUrl = async (req, res) => {
             return res.status(404).json({ error: "Short ID not found!" });
         }
 
+        const scheduleError = applySchedule(url, req.body);
+        if (scheduleError) return res.status(400).json({ error: scheduleError });
+        if (folderId !== undefined) url.folder = folderId;
         if (customName) {
             url.customName = customName;
             url.shortUrl = `${process.env.BASE_URL}/${customName}`;
@@ -254,13 +260,16 @@ const customizeUrl = async (req, res) => {
             url.tags = tags;
         }
 
-        if (activeStatus) {
+        if (activeStatus !== undefined) {
+            if (!["active", "inactive"].includes(activeStatus)) {
+                return res.status(400).json({ error: "Invalid link status." });
+            }
             url.status = activeStatus;
         }
         url.updatedAt = new Date();
         await url.save();
 
-        const urls = await Url.find({ user: userId });
+        const urls = await listUrls(userId, req.query.sort);
         return res.status(200).json({ message: "URL updated!", updatedUrl: urls });
     } catch (error) {
         console.error("Error customizing URL:", error.message);
@@ -274,19 +283,29 @@ const redirectUrl = async (req, res) => {
         const isQR = req.query.source === 'qr';
         const ua = req.useragent;
         const referrer = req.get('referer') || 'Direct';
+        const identity = { $or: [{ shortId: id }, { customName: id }] };
+        const now = new Date();
+        // Check the window in the counter update so blocked visits never count.
         const url = await Url.findOneAndUpdate(
-            { $or: [{ shortId: id }, { customName: id }], status: "active" },
+            {
+                ...identity,
+                status: "active",
+                $and: [
+                    { $or: [{ startsAt: null }, { startsAt: { $lte: now } }] },
+                    { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] }
+                ]
+            },
             { $inc: { clickCount: 1, 'qr.scans': isQR ? 1 : 0 } },
             { sort: { updatedAt: -1 }, new: true }
         );
 
+        res.set("Cache-Control", "no-store");
         if (!url) {
-            const inactiveUrl = await Url.findOne({ $or: [{ shortId: id }, { customName: id }], status: "inactive" });
-            if (inactiveUrl) {
-                return res.redirect(`${process.env.FRONTEND_URL}/inactive`)
-            } else {
-                res.status(500).send('Server error');
-            }
+            const blocked = await Url.findOne(identity, "startsAt expiresAt status").sort({ updatedAt: -1 });
+            if (!blocked) return res.status(404).send("Link not found");
+            const reason = blocked.expiresAt && blocked.expiresAt <= now ? "?reason=expired"
+                : blocked.status === "active" && blocked.startsAt > now ? "?reason=scheduled" : "";
+            return res.redirect(`${process.env.FRONTEND_URL}/inactive${reason}`);
         }
 
         const ip = req.headers['x-forwarded-for']?.split(',')[0] || req.socket.remoteAddress;
@@ -337,7 +356,7 @@ export const urlRoutes = (app) => {
     app.post("/api/shorten/create-url", auth, validateFolder, createUrl);
     app.get("/api/shorten/urls", auth, fetchUrls);
     app.get("/api/statistics/:urlId", auth, fetchUrlStats);
-    app.patch("/api/shorten/:shortId", auth, customizeUrl);
+    app.patch("/api/shorten/:shortId", auth, validateFolder, customizeUrl);
     app.delete("/api/delete-urls", auth, deleteMultipleUrls);
     app.get('/:id', redirectUrl);
 }
