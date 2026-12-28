@@ -8,14 +8,14 @@ function FolderMenu({ folder, onAction }) {
             <MenuButton aria-label={`Actions for ${folder.name}`} className="relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-500 hover:bg-zinc-100 focus-visible:outline-sky-500 data-open:bg-zinc-100 dark:text-gray-300 dark:hover:bg-white/10 dark:data-open:bg-white/10">
                 <MdMoreVert className="size-5" />
             </MenuButton>
-            <MenuItems anchor="bottom end" className="z-30 w-36 rounded-xl border border-zinc-200 bg-white p-1 text-sm shadow-xl [--anchor-gap:4px] focus:outline-none dark:border-zinc-700 dark:bg-[#181E29]">
+            <MenuItems anchor="bottom end" transition className="z-30 w-36 rounded-xl transition duration-200 ease-out data-closed:scale-95 data-closed:opacity-0 border border-zinc-200 bg-white p-1 text-sm shadow-xl [--anchor-gap:4px] focus:outline-none dark:border-zinc-700 dark:bg-[#181E29]">
                 <MenuItem>
-                    <button onClick={() => onAction("rename", folder)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 data-focus:bg-zinc-100 dark:data-focus:bg-white/10">
+                    <button onClick={() => onAction("rename", folder)} className="flex w-full transition duration-300 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 data-focus:bg-zinc-100 dark:data-focus:bg-white/10">
                         <MdOutlineEdit className="size-4" /> Rename
                     </button>
                 </MenuItem>
                 <MenuItem>
-                    <button onClick={() => onAction("delete", folder)} className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-red-600 data-focus:bg-red-50 dark:text-red-400 dark:data-focus:bg-red-500/10">
+                    <button onClick={() => onAction("delete", folder)} className="flex w-full transition duration-300 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-red-600 data-focus:bg-red-50 dark:text-red-400 dark:data-focus:bg-red-500/10">
                         <MdDeleteOutline className="size-4" /> Delete
                     </button>
                 </MenuItem>

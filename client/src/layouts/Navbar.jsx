@@ -29,7 +29,7 @@ function Navbar({ user, setUser }) {
                         {user &&
                             (
                                 <Popover>
-                                    <PopoverButton className="cursor-pointer flex items-center gap-3 font-medium dark:text-white focus:outline-none data-active:text-sky-400 data-focus:outline data-focus:outline-white transition duration-300 data-hover:text-sky-400">
+                                <PopoverButton className="cursor-pointer flex items-center gap-3 font-medium dark:text-white focus:outline-none data-active:text-sky-400 dark:data-hover:text-blue-500 data-focus:outline data-focus:outline-white transition duration-300 data-hover:text-sky-400">
                                         {user?.image ? <img src={user?.image} alt="profile_img" className='w-10 sm:w-8 h-10 sm:h-8 rounded-full object-cover object-top border border-zinc-300 dark:border-none' /> :
                                             <AiOutlineUser className='text-2xl w-10 sm:w-8 h-10 sm:h-8 rounded-full sm:text-xl border border-gray-400 dark:border-white/30' />}
                                         <p className='flex flex-col items-start'>
