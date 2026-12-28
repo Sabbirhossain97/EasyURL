@@ -75,7 +75,7 @@ function FolderView({ folders, active, counts, onSelect, onAction }) {
         return (
             <div className="flex items-center justify-between gap-3">
                 <nav aria-label="Folder navigation" className="flex min-w-0 items-center gap-1.5 text-sm">
-                    <button ref={backButton} onClick={() => onSelect("all")} className="flex cursor-pointer items-center gap-1.5 text-sky-600 hover:underline dark:text-blue-400">
+                    <button ref={backButton} onClick={() => onSelect("all")} className="flex cursor-pointer items-center gap-1.5 text-sky-400 hover:underline dark:text-blue-500">
                         <MdFolderOpen className="text-lg" /> Folders
                     </button>
                     <MdChevronRight className="shrink-0 text-lg text-gray-400" />

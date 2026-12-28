@@ -6,6 +6,7 @@ import { LiaEditSolid } from "react-icons/lia";
 import { TbExternalLink } from "react-icons/tb";
 import { IoPricetagSharp } from "react-icons/io5";
 import { MdFolderOpen } from "react-icons/md";
+import LinkStatus from "../LinkStatus";
 import { Tooltip as ReactTooltip } from 'react-tooltip'
 import { handleCopy } from '../../utils/clipboard';
 
@@ -16,9 +17,7 @@ function CardView({
     handleCheckboxChange,
     setIsUrlViewOpen,
     setViewUrl,
-    setIsCustomUrlModalOpen,
     setCustomUrl,
-    customUrl,
     navigate
 }) {
 
@@ -49,7 +48,7 @@ function CardView({
                     {urls.map((item) => (
                         <div
                             key={item._id}
-                            className={`group relative rounded-xl transition-all border border-zinc-200 duration-300 bg-white dark:bg-[#101522] dark:border-zinc-700/70 dark:hover:border-zinc-600 
+                            className={`group relative flex flex-col rounded-xl transition-all border border-zinc-200 duration-300 bg-white dark:bg-[#101522] dark:border-zinc-700/70 dark:hover:border-zinc-600
                         ${selectedUrlId.includes(item._id) ? "border-blue-400 dark:border-blue-500 bg-blue-50/40 dark:bg-blue-500/5" : ""}`}
                         >
 
@@ -84,23 +83,12 @@ function CardView({
 
                                 {/* STATUS */}
 
-                                <div className="flex items-center gap-2 shrink-0 ml-3">
-                                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                                        {item.status === "active" ? "Active" : "Inactive"}
-                                    </span>
-
-                                    {item.status === "active" ? (
-                                        <span className="relative flex items-center size-2">
-                                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75"></span>
-                                            <span className="relative inline-flex size-2 rounded-full bg-green-500"></span>
-                                        </span>
-                                    ) : (
-                                        <span className="size-2 bg-red-500 rounded-full"></span>
-                                    )}
+                                <div className="ml-3 shrink-0 text-xs text-zinc-600 dark:text-zinc-400">
+                                    <LinkStatus url={item} showCountdown={false} />
                                 </div>
                             </div>
 
-                            <div className="px-4 pt-4 pb-3">
+                            <div className="flex flex-1 flex-col px-4 pt-4 pb-3">
 
                                 {/* SHORT URL */}
                                 <div className="flex items-center gap-2">
@@ -146,7 +134,7 @@ function CardView({
                                             Original link
                                         </p>
                                         <p
-                                            className="text-sm text-zinc-600 font-medium truncate">
+                                            className="text-sm text-zinc-600 dark:text-zinc-300 font-medium truncate">
                                             {item.longUrl}
                                         </p>
                                     </div>
@@ -162,6 +150,7 @@ function CardView({
 
                                 </div>
 
+                                <LinkStatus url={item} showStatus={false} />
                                 {item.folderName && (
                                     <button onClick={() => onSelectFolder(item.folder)} title={item.folderName}
                                         className="mt-3 flex max-w-full cursor-pointer items-center gap-1 text-xs text-sky-700 hover:underline dark:text-blue-400">
@@ -190,6 +179,7 @@ function CardView({
                                     </div>
                                 )}
 
+                                <div className="flex-1" />
                                 <div className="flex items-center justify-between gap-4 mt-5 pt-3 border-t border-zinc-200/70 dark:border-gray-700/50">
                                     <div className="min-w-0">
                                         <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
@@ -252,17 +242,8 @@ function CardView({
                                     {/* EDIT */}
 
                                     <button
-                                        onClick={() => {
-                                            setIsCustomUrlModalOpen(true);
-                                            setCustomUrl({
-                                                ...customUrl,
-                                                id: item.shortId,
-                                                name: item.customName,
-                                                status: item.status,
-                                                tags: item.tags
-                                            });
-
-                                        }}
+                                        aria-label={`Customize ${item.shortUrl}`}
+                                        onClick={() => setCustomUrl(item)}
                                         data-tooltip-id="action-tooltip"
                                         data-tooltip-content="Customize"
                                         className="px-2.5 py-1.5 inline-flex gap-1.5 text-xs transition duration-300 bg-zinc-200 hover:bg-zinc-100 dark:bg-[#1C283FB0] dark:hover:bg-white/10 rounded-md font-medium items-center cursor-pointer text-gray-700 dark:text-white"

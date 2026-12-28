@@ -1,6 +1,9 @@
 
 import { useState, useMemo, useEffect } from 'react'
 import { handleCopy } from '../../utils/clipboard';
+import { downloadCsv } from '../../utils/downloadCsv';
+import { LuDownload } from 'react-icons/lu';
+import LinkStatus from '../LinkStatus';
 import { FaCopy } from "react-icons/fa6";
 import { BiShow } from "react-icons/bi";
 import { IoMdStats } from "react-icons/io";
@@ -25,7 +28,6 @@ import { CiEdit } from "react-icons/ci";
 function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setFolderId, fetchLoading, sortBy, setSortBy }) {
 
     const navigate = useNavigate();
-    const [isCustomUrlModalOpen, setIsCustomUrlModalOpen] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [isUrlViewOpen, setIsUrlViewOpen] = useState(false);
     const [viewUrl, setViewUrl] = useState({});
@@ -34,12 +36,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
     const [viewMode, setViewMode] = useState("table");
     const [currentPage, setCurrentPage] = useState(1);
     const CARDS_PER_PAGE = 8;
-    const [customUrl, setCustomUrl] = useState({
-        id: null,
-        name: "",
-        status: "",
-        tags: []
-    });
+    const [customUrl, setCustomUrl] = useState(null);
 
     const library = useMemo(() => {
         const names = new Map(folders.map(folder => [folder._id, folder.name]));
@@ -129,6 +126,21 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
         );
     }, [filteredUrls, currentPage]);
 
+    const exportLabel = selectedUrlId.length
+        ? `Download ${selectedUrlId.length} selected as CSV`
+        : `Download all ${filteredUrls.length} matching URLs as CSV`;
+    const exportButton = (
+        <button type="button" disabled={!filteredUrls.length} aria-label={exportLabel} title={exportLabel}
+            onClick={() => {
+                const selected = new Set(selectedUrlId);
+                downloadCsv(selected.size ? filteredUrls.filter(url => selected.has(url._id)) : filteredUrls);
+            }}
+            className="flex h-[38px] shrink-0 duration-300 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-sm font-medium text-sky-400 transition hover:border-sky-400 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-[#181E29] dark:text-blue-500 dark:hover:border-blue-500">
+            <LuDownload className="size-4" />
+            <span className="hidden min-[350px]:inline">CSV{selectedUrlId.length ? ` (${selectedUrlId.length})` : ""}</span>
+        </button>
+    );
+
     useEffect(() => {
         setCurrentPage(1);
         setSelectedUrlId([]);
@@ -155,13 +167,19 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                 />
 
                 {/* CUSTOM URL MODAL */}
-                <CustomUrlModal
-                    isCustomUrlModalOpen={isCustomUrlModalOpen}
-                    setIsCustomUrlModalOpen={setIsCustomUrlModalOpen}
-                    customUrl={customUrl}
-                    setCustomUrl={setCustomUrl}
-                    setUrls={setUrls}
-                />
+                {customUrl && (
+                    <CustomUrlModal
+                        url={customUrl}
+                        folders={folders}
+                        sort={sortBy.slug}
+                        onClose={() => setCustomUrl(null)}
+                        onSaved={updated => {
+                            setUrls(updated);
+                            setSelectedUrlId([]);
+                            setCustomUrl(null);
+                        }}
+                    />
+                )}
 
                 {/* DELETE MODAL */}
                 <DeleteConfirmModal
@@ -267,6 +285,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
 
                                     {/* RIGHT */}
                                     <div className="flex shrink-0 items-center gap-3">
+                                        {exportButton}
                                         <SortFilter
                                             sortBy={sortBy}
                                             setSortBy={setSortBy}
@@ -315,7 +334,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                 {/* RIGHT */}
                                 <div className="flex items-center gap-4">
 
-                                    <div className="relative w-[320px]">
+                                    <div className="relative w-[240px] xl:w-[320px]">
                                         <input
                                             type="text"
                                             value={searchQuery}
@@ -340,6 +359,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                         )}
                                     </div>
 
+                                    {exportButton}
                                     <SortFilter
                                         sortBy={sortBy}
                                         setSortBy={setSortBy}
@@ -402,7 +422,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                     </div>
 
                                     {/* RESULT COUNT */}
-                                    {viewMode === 'table' && <div className="text-xs whitespace-nowrap text-gray-600 dark:text-gray-400">
+                                    {viewMode === 'table' && <div className="hidden min-[480px]:block text-xs whitespace-nowrap text-gray-600 dark:text-gray-400">
                                         <span className='hidden sm:block'>Showing{" "}</span>
                                         <span className="font-semibold text-sky-400 dark:text-blue-500">
                                             {filteredUrls.length}
@@ -417,8 +437,8 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                 </div>
 
                                 {/* RIGHT SIDE - SORT */}
-                                <div className="shrink-0">
-
+                                <div className="flex shrink-0 items-center gap-2">
+                                    {exportButton}
                                     <SortFilter
                                         sortBy={sortBy}
                                         setSortBy={setSortBy}
@@ -566,6 +586,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                                                 <span className="truncate">{item.folderName}</span>
                                                             </button>
                                                         )}
+                                                        <LinkStatus url={item} showStatus={false} />
                                                         {/* MOBILE SUBTEXT */}
                                                         <div className="md:hidden mt-2 text-[11px] text-gray-500 dark:text-gray-400">
 
@@ -573,24 +594,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                                             <div className="flex items-center gap-3 flex-wrap">
 
                                                                 {/* STATUS */}
-                                                                <div className="flex items-center gap-1">
-
-                                                                    {item.status === "active" ? (
-                                                                        <span className="flex items-center gap-1 text-green-500">
-                                                                            <span className="relative flex items-center size-1.5">
-                                                                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75"></span>
-                                                                                <span className="relative inline-flex size-1.5 rounded-full bg-green-500"></span>
-                                                                            </span>
-
-                                                                            Active
-                                                                        </span>
-                                                                    ) : (
-                                                                        <span className="flex items-center gap-1 text-red-500">
-                                                                            <span className="size-1.5 rounded-full bg-red-500"></span>
-                                                                            Inactive
-                                                                        </span>
-                                                                    )}
-                                                                </div>
+                                                                <LinkStatus url={item} showCountdown={false} />
 
                                                                 {/* CREATED */}
                                                                 <div>
@@ -699,27 +703,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                                     {/* STATUS */}
 
                                                     <td className="hidden md:table-cell px-6 py-4 text-start">
-                                                        <div className="flex gap-2 items-center">
-
-                                                            <p>
-                                                                {item.status === "active"
-                                                                    ? "Active"
-                                                                    : "Inactive"}
-                                                            </p>
-
-
-                                                            {item.status === "active" ? (
-
-                                                                <span className="relative flex items-center z-0 size-2">
-                                                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75"></span>
-                                                                    <span className="relative inline-flex size-2 rounded-full bg-green-500"></span>
-                                                                </span>
-
-                                                            ) : (
-                                                                <span className="h-2 w-2 bg-red-500 rounded-full"></span>
-
-                                                            )}
-                                                        </div>
+                                                        <LinkStatus url={item} showCountdown={false} />
                                                     </td>
 
                                                     {/* CREATED AT */}
@@ -790,18 +774,8 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                                                 data-tooltip-id="action-tooltip"
                                                                 data-tooltip-content="Customize"
 
-                                                                onClick={() => {
-
-                                                                    setIsCustomUrlModalOpen(true);
-                                                                    setCustomUrl({
-                                                                        ...customUrl,
-                                                                        id: item.shortId,
-                                                                        name: item.customName,
-                                                                        status: item.status,
-                                                                        tags: item.tags
-                                                                    });
-
-                                                                }}
+                                                                aria-label={`Customize ${item.shortUrl}`}
+                                                                onClick={() => setCustomUrl(item)}
 
                                                                 className="px-2 py-1 inline-flex gap-1 text-[12px] transition duration-300 bg-violet-100 hover:bg-zinc-100 dark:bg-[#1C283FB0] dark:hover:bg-white/10 rounded-md font-medium items-center cursor-pointer"
                                                             >
@@ -855,9 +829,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                     handleCheckboxChange={handleCheckboxChange}
                                     setIsUrlViewOpen={setIsUrlViewOpen}
                                     setViewUrl={setViewUrl}
-                                    setIsCustomUrlModalOpen={setIsCustomUrlModalOpen}
                                     setCustomUrl={setCustomUrl}
-                                    customUrl={customUrl}
                                     navigate={navigate}
                                 />
                                 {filteredUrls.length > 0 && (
@@ -978,7 +950,7 @@ function TableData({ urls: allUrls, setUrls, folders, setFolders, folderId, setF
                                 )}
                             </>
                         }
-                        {viewMode === 'table' && <h3 className='text-sm text-center [@media(min-width:400px)]:hidden text-gray-600 dark:text-gray-400 mt-4'>
+                        {viewMode === 'table' && <h3 className='text-sm text-center min-[480px]:hidden text-gray-600 dark:text-gray-400 mt-4'>
                             Showing {filteredUrls.length} of {urls.length} results
                         </h3>}
                     </div>

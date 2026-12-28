@@ -26,6 +26,9 @@ import { useNavigate } from "react-router-dom";
 import { IoWarning } from "react-icons/io5";
 import { IoMdClose } from "react-icons/io";
 import { IoPricetagSharp } from "react-icons/io5";
+import { linkState } from "../../utils/linkSchedule";
+import useLinkTime from "../../hooks/useLinkTime";
+import LinkStatus from "../LinkStatus";
 
 function ViewUrlModal({
     isUrlViewOpen,
@@ -47,7 +50,8 @@ function ViewUrlModal({
         }, 500);
     }
 
-    const isActive = viewUrl?.status === "active";
+    const now = useLinkTime(viewUrl);
+    const isActive = linkState(viewUrl, now) === "Active";
 
     return (
         <Dialog
@@ -146,10 +150,13 @@ function ViewUrlModal({
 
                             {/* OPEN */}
                             <a
-                                href={viewUrl?.shortUrl}
+                                href={isActive ? viewUrl?.shortUrl : undefined}
+                                aria-disabled={!isActive}
+                                aria-label="Open short URL"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="
+                                    aria-disabled:pointer-events-none aria-disabled:opacity-50
                                     shrink-0
                                     inline-flex items-center justify-center
                                     w-9 h-9
@@ -238,7 +245,7 @@ function ViewUrlModal({
                                         transition duration-300
                                         cursor-pointer
                                         ${activeTab === "overview"
-                                            ? "text-blue-500 dark:text-blue-400"
+                                            ? "text-sky-400 dark:text-blue-400"
                                             : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                                         }
                                     `}
@@ -246,7 +253,7 @@ function ViewUrlModal({
                                     Overview
 
                                     {activeTab === "overview" && (
-                                        <span className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-blue-500 rounded-full" />
+                                        <span className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-sky-400 rounded-full" />
                                     )}
                                 </button>
 
@@ -363,7 +370,7 @@ function ViewUrlModal({
                                     <div
                                         className="
                                             w-full
-                                            flex items-center gap-2
+                                            flex flex-wrap items-center gap-x-3
                                             px-3 py-2
                                             rounded-md
                                             bg-gray-100 dark:bg-white/5
@@ -373,18 +380,10 @@ function ViewUrlModal({
                                         "
                                     >
 
-                                        <span
-                                            className={`
-                                                size-2 rounded-full
-                                                ${isActive
-                                                    ? "bg-green-500"
-                                                    : "bg-red-500"
-                                                }
-                                            `}
-                                        />
-
-                                        {isActive ? "Active" : "Inactive"}
+                                        <LinkStatus url={viewUrl} />
                                     </div>
+                                    {viewUrl.startsAt && <p className="mt-2 text-xs">Starts at: {new Date(viewUrl.startsAt).toLocaleString()}</p>}
+                                    {viewUrl.expiresAt && <p className="mt-2 text-xs">Expires at: {new Date(viewUrl.expiresAt).toLocaleString()}</p>}
                                 </div>
 
                                 {/* SHARE */}

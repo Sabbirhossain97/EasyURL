@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { deleteFolder, moveUrls, saveFolder } from "../../services/folderService";
 import FolderView from "../card/FolderView";
 
-const control = "inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#181E29] px-3 h-10 text-sm font-medium cursor-pointer transition hover:border-sky-400 dark:hover:border-blue-500 focus-visible:outline-sky-500";
+const control = "cursor-pointer transition duration-300 rounded-lg text-sm border border-zinc-200 px-4 py-2 hover:bg-gray-100 dark:border-zinc-700 dark:hover:bg-white/5";
 const accent = "text-sky-600 dark:text-blue-400";
 
 function FolderControls({ folders, setFolders, folderId, onSelect, urls, setUrls, selectedIds, onClear, onDeleteUrls }) {
@@ -135,7 +135,7 @@ function FolderControls({ folders, setFolders, folderId, onSelect, urls, setUrls
                         <div className="flex justify-end gap-2">
                             <button type="button" disabled={saving} onClick={() => setAction("")} className={control}>Cancel</button>
                             <button type="submit" disabled={saving || (needsName && !name.trim()) || (action === "move" && !destination)}
-                                className={`cursor-pointer rounded-lg px-4 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50 ${action === "delete" ? "bg-red-500 hover:bg-red-600" : "bg-sky-600 hover:bg-sky-700 dark:bg-blue-600 dark:hover:bg-blue-700"}`}>
+                                className={`cursor-pointer rounded-lg px-4 text-sm font-medium text-white transition duration-300 disabled:cursor-not-allowed disabled:opacity-50 ${action === "delete" ? "bg-red-500 hover:bg-red-600" : "bg-sky-400 hover:bg-sky-500 dark:bg-blue-500 dark:hover:bg-blue-600"}`}>
                                 {saving ? "Saving..." : { create: "Create", rename: "Rename", delete: "Delete", move: "Move" }[action]}
                             </button>
                         </div>
